@@ -28,12 +28,13 @@ export interface GenerateTasksResult {
  * Load the planning prompt template
  */
 function loadPlanningPrompt(): string {
-  // In development, look in src/templates
-  // In production (built), look in dist/templates
+  // The templates folder is at the package root
+  // In built version: dist/server/generator.js -> ../../templates/
+  // In dev with tsx: src/server/generator.ts -> ../../templates/
   const possiblePaths = [
-    join(__dirname, '../templates/planning-prompt.md'),
-    join(__dirname, '../../templates/planning-prompt.md'),
-    join(__dirname, '../../src/templates/planning-prompt.md'),
+    join(__dirname, '../../templates/planning-prompt.md'),  // From dist/server or src/server
+    join(__dirname, '../templates/planning-prompt.md'),     // Fallback
+    join(__dirname, '../../src/templates/planning-prompt.md'), // Dev fallback
   ];
 
   for (const path of possiblePaths) {
