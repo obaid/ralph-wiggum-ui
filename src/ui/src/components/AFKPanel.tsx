@@ -42,7 +42,7 @@ export function AFKPanel({ progress }: AFKPanelProps) {
       : 0;
 
   return (
-    <div className="fixed bottom-4 right-4 bg-ralph-card border border-ralph-border rounded-lg shadow-lg p-4 w-80">
+    <div className="fixed bottom-4 left-4 bg-ralph-card border border-ralph-border rounded-lg shadow-lg p-4 w-80 z-50">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <Loader2 className="animate-spin text-ralph-accent" size={18} />
