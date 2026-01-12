@@ -131,6 +131,48 @@ export function TaskDetailModal({ task, onClose, isRunning = false }: TaskDetail
     return filename;
   };
 
+  const formatLogLine = (line: string, index: number) => {
+    // Check for timestamp prefix [YYYY-MM-DD HH:MM:SS]
+    const timestampMatch = line.match(/^\[(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})\]\s*/);
+    const time = timestampMatch ? timestampMatch[2] : null;
+    const restOfLine = timestampMatch ? line.slice(timestampMatch[0].length) : line;
+
+    // Check for special line types
+    const isToolLine = restOfLine.startsWith('[Tool:');
+    const isTaskStart = restOfLine.startsWith('Task started:');
+    const isClaudeStart = restOfLine.startsWith('Starting Claude');
+    const isStderr = restOfLine.startsWith('[stderr]');
+    const isCompletionTag = restOfLine.includes('TASK_STATUS');
+
+    // Truncate very long lines (likely file contents)
+    const maxLength = 150;
+    const displayLine = restOfLine.length > maxLength
+      ? restOfLine.slice(0, maxLength) + '...'
+      : restOfLine;
+
+    // Skip empty lines
+    if (!displayLine.trim()) return null;
+
+    return (
+      <div key={index} className={`flex gap-2 py-0.5 leading-relaxed ${isStderr ? 'text-ralph-danger' : ''}`}>
+        {time && (
+          <span className="text-ralph-muted/50 shrink-0 select-none text-[10px] font-mono">
+            {time}
+          </span>
+        )}
+        <span className={
+          isToolLine ? 'text-ralph-accent/80' :
+          isTaskStart ? 'text-ralph-success font-medium' :
+          isClaudeStart ? 'text-ralph-warning' :
+          isCompletionTag ? 'text-ralph-success font-medium' :
+          ''
+        }>
+          {displayLine}
+        </span>
+      </div>
+    );
+  };
+
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-ralph-card border border-ralph-border rounded-lg w-full max-w-3xl max-h-[90vh] flex flex-col">
@@ -256,9 +298,9 @@ export function TaskDetailModal({ task, onClose, isRunning = false }: TaskDetail
                         <div className="px-3 py-2 border-b border-ralph-border text-xs text-ralph-muted shrink-0">
                           {logData.filename}
                         </div>
-                        <pre className="p-3 text-xs font-mono overflow-x-auto overflow-y-auto whitespace-pre-wrap flex-1 min-h-0">
-                          {logData.content}
-                        </pre>
+                        <div className="p-3 text-xs font-mono overflow-x-auto overflow-y-auto flex-1 min-h-0">
+                          {logData.content.split('\n').map((line, i) => formatLogLine(line, i))}
+                        </div>
                       </div>
                     )}
                   </div>

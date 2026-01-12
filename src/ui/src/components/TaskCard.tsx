@@ -77,15 +77,17 @@ export function TaskCard({ task, onDelete, onClick }: TaskCardProps) {
               </h3>
             </div>
 
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete();
-              }}
-              className="opacity-0 group-hover:opacity-100 text-ralph-muted hover:text-ralph-danger transition-opacity"
-            >
-              <Trash2 size={14} />
-            </button>
+            {task.status !== 'completed' && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete();
+                }}
+                className="opacity-0 group-hover:opacity-100 text-ralph-muted hover:text-ralph-danger transition-opacity"
+              >
+                <Trash2 size={14} />
+              </button>
+            )}
           </div>
 
           {task.description && (
