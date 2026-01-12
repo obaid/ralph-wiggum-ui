@@ -62,8 +62,11 @@ export async function generateTasks(
       const prompt = template.replace('{USER_INPUT}', featureDescription);
 
       // Spawn Claude Code with the planning prompt
+      // Use --dangerously-skip-permissions to avoid hanging on permission prompts
+      // Use --output-format text to get plain text output
       const child = spawn('claude', [
         '-p',
+        '--dangerously-skip-permissions',
         '--output-format', 'text',
       ], {
         cwd,
@@ -72,6 +75,15 @@ export async function generateTasks(
 
       let stdout = '';
       let stderr = '';
+
+      // Set a timeout of 5 minutes for task generation
+      const timeout = setTimeout(() => {
+        child.kill('SIGTERM');
+        resolve({
+          success: false,
+          error: 'Task generation timed out after 5 minutes',
+        });
+      }, 5 * 60 * 1000);
 
       // Write prompt to stdin
       child.stdin.write(prompt);
@@ -89,6 +101,8 @@ export async function generateTasks(
 
       // Handle process exit
       child.on('close', (code) => {
+        clearTimeout(timeout);
+
         if (code !== 0) {
           resolve({
             success: false,
@@ -123,6 +137,7 @@ export async function generateTasks(
 
       // Handle spawn errors
       child.on('error', (error) => {
+        clearTimeout(timeout);
         resolve({
           success: false,
           error: `Failed to spawn Claude: ${error.message}`,
