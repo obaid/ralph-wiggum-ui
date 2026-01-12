@@ -169,7 +169,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-ralph-bg">
+    <div className="h-screen flex flex-col bg-ralph-bg overflow-hidden">
       <Header
         project={status?.project || 'Unknown Project'}
         branch={status?.branch || 'main'}
