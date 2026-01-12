@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Terminal, GitBranch, Wifi, WifiOff, Play, Zap } from 'lucide-react';
+import { Plus, Terminal, GitBranch, Wifi, WifiOff, Play, Zap, Sparkles } from 'lucide-react';
 import { api } from '../api';
 
 interface HeaderProps {
@@ -7,6 +7,7 @@ interface HeaderProps {
   branch: string;
   isConnected: boolean;
   onAddTask: () => void;
+  onGenerateTasks: () => void;
   onToggleLogs: () => void;
   isLogsOpen: boolean;
   isRunning: boolean;
@@ -18,6 +19,7 @@ export function Header({
   branch,
   isConnected,
   onAddTask,
+  onGenerateTasks,
   onToggleLogs,
   isLogsOpen,
   isRunning,
@@ -85,6 +87,14 @@ export function Header({
           >
             <Terminal size={16} />
             <span>Logs</span>
+          </button>
+
+          <button
+            onClick={onGenerateTasks}
+            className="flex items-center gap-2 px-3 py-2 bg-ralph-bg border border-ralph-accent text-ralph-accent hover:bg-ralph-accent/10 rounded transition-colors"
+          >
+            <Sparkles size={16} />
+            <span>Generate</span>
           </button>
 
           <button

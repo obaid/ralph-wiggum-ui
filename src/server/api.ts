@@ -17,6 +17,7 @@ import {
   listLogFiles,
   readLogFile,
 } from '../lib/index.js';
+import { generateTasks } from './generator.js';
 import type { ServerContext } from './index.js';
 import type { TaskStatus } from '../types/index.js';
 
@@ -192,6 +193,33 @@ export function createApiRouter(context: ServerContext): Router {
     }
   });
 
+  /**
+   * POST /api/tasks/generate
+   * Generate tasks from a high-level feature description using Claude
+   */
+  router.post('/tasks/generate', async (req, res) => {
+    try {
+      const { description } = req.body;
+
+      if (!description || typeof description !== 'string') {
+        res.status(400).json({ success: false, error: 'Description is required' });
+        return;
+      }
+
+      const result = await generateTasks(cwd, description);
+
+      if (!result.success) {
+        res.status(500).json({ success: false, error: result.error });
+        return;
+      }
+
+      res.json({ success: true, data: result.tasks });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      res.status(500).json({ success: false, error: message });
+    }
+  });
+
   // ============================================================================
   // Task Execution
   // ============================================================================
@@ -220,6 +248,33 @@ export function createApiRouter(context: ServerContext): Router {
 
       taskRunner.start({
         taskCount,
+        stopOnFailure: stopOnFailure !== false,
+        notifications: true,
+      });
+
+      res.json({ success: true, data: taskRunner.getState() });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      res.status(500).json({ success: false, error: message });
+    }
+  });
+
+  /**
+   * POST /api/run/task/:id
+   * Run a specific task by ID
+   */
+  router.post('/run/task/:id', (req, res) => {
+    try {
+      const { id } = req.params;
+      const { stopOnFailure } = req.body;
+
+      if (taskRunner.isRunning()) {
+        res.status(400).json({ success: false, error: 'Already running tasks' });
+        return;
+      }
+
+      taskRunner.startSpecific(id, {
+        taskCount: 1,
         stopOnFailure: stopOnFailure !== false,
         notifications: true,
       });

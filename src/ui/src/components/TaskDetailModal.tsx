@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { X, CheckCircle, AlertCircle, Clock, FileText, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, CheckCircle, AlertCircle, Clock, FileText, ChevronDown, ChevronUp, Play } from 'lucide-react';
 import { api } from '../api';
 import type { Task } from '../types';
 
 interface TaskDetailModalProps {
   task: Task;
   onClose: () => void;
+  isRunning?: boolean;
 }
 
 interface LogData {
@@ -13,12 +14,14 @@ interface LogData {
   content: string;
 }
 
-export function TaskDetailModal({ task, onClose }: TaskDetailModalProps) {
+export function TaskDetailModal({ task, onClose, isRunning = false }: TaskDetailModalProps) {
   const [logData, setLogData] = useState<LogData | null>(null);
   const [logFiles, setLogFiles] = useState<string[]>([]);
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
   const [showLogs, setShowLogs] = useState(true);
   const [selectedLogFile, setSelectedLogFile] = useState<string | null>(null);
+  const [isStarting, setIsStarting] = useState(false);
+  const [runError, setRunError] = useState<string | null>(null);
 
   useEffect(() => {
     loadLogs();
@@ -54,6 +57,19 @@ export function TaskDetailModal({ task, onClose }: TaskDetailModalProps) {
       console.error('Failed to load log:', error);
     } finally {
       setIsLoadingLogs(false);
+    }
+  };
+
+  const handleRunTask = async () => {
+    setIsStarting(true);
+    setRunError(null);
+    try {
+      await api.runSpecificTask(task.id);
+      onClose(); // Close modal after starting, task progress shown in AFKPanel
+    } catch (error) {
+      setRunError(error instanceof Error ? error.message : 'Failed to start task');
+    } finally {
+      setIsStarting(false);
     }
   };
 
@@ -253,13 +269,30 @@ export function TaskDetailModal({ task, onClose }: TaskDetailModalProps) {
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end gap-3 px-4 py-3 border-t border-ralph-border">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-ralph-muted hover:text-ralph-text transition-colors"
-          >
-            Close
-          </button>
+        <div className="flex items-center justify-between px-4 py-3 border-t border-ralph-border">
+          <div>
+            {runError && (
+              <span className="text-sm text-ralph-danger">{runError}</span>
+            )}
+          </div>
+          <div className="flex gap-3">
+            {task.status === 'pending' && (
+              <button
+                onClick={handleRunTask}
+                disabled={isStarting || isRunning}
+                className="flex items-center gap-2 px-4 py-2 bg-ralph-accent text-white rounded hover:bg-ralph-accent/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Play size={16} />
+                {isStarting ? 'Starting...' : isRunning ? 'Running...' : 'Run This Task'}
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="px-4 py-2 text-ralph-muted hover:text-ralph-text transition-colors"
+            >
+              Close
+            </button>
+          </div>
         </div>
       </div>
     </div>

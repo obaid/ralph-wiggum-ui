@@ -49,3 +49,9 @@ export interface LogEntry {
   timestamp: string;
   message: string;
 }
+
+export interface GeneratedTask {
+  title: string;
+  description: string;
+  acceptanceCriteria: string[];
+}

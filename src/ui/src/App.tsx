@@ -6,6 +6,7 @@ import { KanbanColumn } from './components/KanbanColumn';
 import { TaskCard } from './components/TaskCard';
 import { AddTaskModal } from './components/AddTaskModal';
 import { TaskDetailModal } from './components/TaskDetailModal';
+import { GenerateTasksModal } from './components/GenerateTasksModal';
 import { LogPanel } from './components/LogPanel';
 import { AFKPanel } from './components/AFKPanel';
 import { useSocket } from './hooks/useSocket';
@@ -25,6 +26,7 @@ function App() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
   const [isLogsOpen, setIsLogsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -173,6 +175,7 @@ function App() {
         branch={status?.branch || 'main'}
         isConnected={isConnected}
         onAddTask={() => setIsAddModalOpen(true)}
+        onGenerateTasks={() => setIsGenerateModalOpen(true)}
         onToggleLogs={() => setIsLogsOpen(!isLogsOpen)}
         isLogsOpen={isLogsOpen}
         isRunning={afkProgress?.status === 'running'}
@@ -248,10 +251,20 @@ function App() {
         />
       )}
 
+      {isGenerateModalOpen && (
+        <GenerateTasksModal
+          onClose={() => setIsGenerateModalOpen(false)}
+          onTasksAdded={() => {
+            // Tasks are added via WebSocket events, just close the modal
+          }}
+        />
+      )}
+
       {selectedTask && (
         <TaskDetailModal
           task={selectedTask}
           onClose={() => setSelectedTask(null)}
+          isRunning={afkProgress?.status === 'running'}
         />
       )}
     </div>

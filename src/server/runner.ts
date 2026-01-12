@@ -9,6 +9,7 @@ import { readFileSync } from 'fs';
 import { Server as SocketServer } from 'socket.io';
 import {
   getNextTask,
+  getTaskById,
   getTasksByStatus,
   markTaskInProgress,
   markTaskCompleted,
@@ -115,6 +116,7 @@ function parseClaudeStreamJson(json: unknown): ParsedStreamMessage | null {
 
 export interface TaskRunner {
   start(options: AFKModeOptions): void;
+  startSpecific(taskId: string, options: AFKModeOptions): void;
   stop(): void;
   isRunning(): boolean;
   getState(): AFKModeProgress;
@@ -360,6 +362,12 @@ export function createTaskRunner(
       markTaskInProgress(cwd, task.id);
       emitTaskStatus(task.id, 'in_progress');
 
+      // Emit task_updated so UI updates in real-time
+      const inProgressTask = getTaskById(cwd, task.id);
+      if (inProgressTask) {
+        io.emit('task_updated', inProgressTask);
+      }
+
       // Run the task
       const result = await runSingleTask(task);
 
@@ -368,6 +376,12 @@ export function createTaskRunner(
         markTaskCompleted(cwd, task.id);
         state.completedTasks++;
         emitTaskStatus(task.id, 'completed', result);
+
+        // Emit task_updated so UI updates in real-time
+        const updatedTask = getTaskById(cwd, task.id);
+        if (updatedTask) {
+          io.emit('task_updated', updatedTask);
+        }
 
         // Append to progress file
         appendProgressEntry(cwd, {
@@ -378,6 +392,12 @@ export function createTaskRunner(
       } else {
         markTaskFailed(cwd, task.id, result.error || 'Unknown error');
         emitTaskStatus(task.id, 'failed', result);
+
+        // Emit task_updated so UI updates in real-time
+        const updatedTask = getTaskById(cwd, task.id);
+        if (updatedTask) {
+          io.emit('task_updated', updatedTask);
+        }
 
         if (options.stopOnFailure) {
           state.status = 'failed';
@@ -402,6 +422,87 @@ export function createTaskRunner(
     emitProgress();
   }
 
+  async function runSpecificTaskById(taskId: string, _options: AFKModeOptions): Promise<void> {
+    // Get the specific task
+    const task = getTaskById(cwd, taskId);
+
+    if (!task) {
+      throw new Error(`Task not found: ${taskId}`);
+    }
+
+    if (task.status !== 'pending') {
+      throw new Error(`Task is not pending (current status: ${task.status})`);
+    }
+
+    // Initialize state for single task
+    state = {
+      totalTasks: 1,
+      completedTasks: 0,
+      currentTask: task,
+      startTime: Date.now(),
+      status: 'running',
+      results: [],
+    };
+
+    emitProgress();
+
+    // Mark as in progress
+    markTaskInProgress(cwd, task.id);
+    emitTaskStatus(task.id, 'in_progress');
+
+    // Emit task_updated so UI updates in real-time
+    const inProgressTask = getTaskById(cwd, task.id);
+    if (inProgressTask) {
+      io.emit('task_updated', inProgressTask);
+    }
+
+    // Run the task
+    const result = await runSingleTask(task);
+
+    // Update based on result
+    if (result.success) {
+      markTaskCompleted(cwd, task.id);
+      state.completedTasks++;
+      emitTaskStatus(task.id, 'completed', result);
+
+      // Emit task_updated so UI updates in real-time
+      const updatedTask = getTaskById(cwd, task.id);
+      if (updatedTask) {
+        io.emit('task_updated', updatedTask);
+      }
+
+      // Append to progress file
+      appendProgressEntry(cwd, {
+        taskId: task.id,
+        taskTitle: task.title,
+        summary: `Completed task: ${task.title}`,
+      });
+    } else {
+      markTaskFailed(cwd, task.id, result.error || 'Unknown error');
+      emitTaskStatus(task.id, 'failed', result);
+
+      // Emit task_updated so UI updates in real-time
+      const updatedTask = getTaskById(cwd, task.id);
+      if (updatedTask) {
+        io.emit('task_updated', updatedTask);
+      }
+
+      state.status = 'failed';
+    }
+
+    state.results.push(result);
+
+    // Cleanup old logs
+    cleanupOldLogs(cwd);
+
+    // Final state
+    if (state.status === 'running') {
+      state.status = 'completed';
+    }
+    state.currentTask = null;
+    emitProgress();
+  }
+
   return {
     start(options: AFKModeOptions): void {
       if (state.status === 'running') {
@@ -410,6 +511,19 @@ export function createTaskRunner(
 
       shouldStop = false;
       runTasks(options).catch((error) => {
+        console.error('Task runner error:', error);
+        state.status = 'failed';
+        emitProgress();
+      });
+    },
+
+    startSpecific(taskId: string, options: AFKModeOptions): void {
+      if (state.status === 'running') {
+        throw new Error('Already running');
+      }
+
+      shouldStop = false;
+      runSpecificTaskById(taskId, options).catch((error) => {
         console.error('Task runner error:', error);
         state.status = 'failed';
         emitProgress();

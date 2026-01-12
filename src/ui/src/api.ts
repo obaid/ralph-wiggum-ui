@@ -1,4 +1,4 @@
-import type { Task, StatusResponse, AFKProgress } from './types';
+import type { Task, StatusResponse, AFKProgress, GeneratedTask } from './types';
 
 const API_BASE = '/api';
 
@@ -59,11 +59,22 @@ export const api = {
       body: JSON.stringify({ taskIds }),
     }),
 
+  generateTasks: (description: string) =>
+    fetchApi<GeneratedTask[]>('/tasks/generate', {
+      method: 'POST',
+      body: JSON.stringify({ description }),
+    }),
+
   // Execution
   startRun: (options: { count?: number; all?: boolean; stopOnFailure?: boolean }) =>
     fetchApi<AFKProgress>('/run', {
       method: 'POST',
       body: JSON.stringify(options),
+    }),
+
+  runSpecificTask: (taskId: string) =>
+    fetchApi<AFKProgress>(`/run/task/${taskId}`, {
+      method: 'POST',
     }),
 
   stopRun: () =>
