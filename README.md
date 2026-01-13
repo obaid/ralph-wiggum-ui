@@ -174,10 +174,13 @@ Just configure the appropriate test/build commands in your `config.json`.
 
 ## Web UI Features
 
-- **Kanban Board**: Drag tasks between Backlog, In Progress, and Completed
+- **Kanban Board**: Drag tasks between Backlog, In Progress, Completed, and Failed
+- **AI Task Generation**: Describe a feature in plain English, get atomic tasks with acceptance criteria
+- **Run Any Task**: Click on a task and run it out of order - no need to follow the queue
 - **Real-time Logs**: Watch Claude's output as it works
 - **AFK Mode**: Run all pending tasks with one click
 - **Live Progress**: See which task is running and how many are complete
+- **Task Details**: Click any task to view logs, status, and error messages
 
 ## Tips
 
